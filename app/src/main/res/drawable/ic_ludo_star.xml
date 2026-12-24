@@ -1,0 +1,33 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Subtle shadow -->
+    <path
+        android:fillColor="#44000000"
+        android:pathData="M24,6 L28.2,17.2 L40,17.5 L30.8,24.8 L34,36.2 L24,29.5 L14,36.2 L17.2,24.8 L8,17.5 L19.8,17.2 Z" />
+    <!-- Faceted 8-point royal star -->
+    <path
+        android:pathData="M24,3.5 L27.6,15.3 L38.5,9.5 L32.7,20.4 L44.5,24 L32.7,27.6 L38.5,38.5 L27.6,32.7 L24,44.5 L20.4,32.7 L9.5,38.5 L15.3,27.6 L3.5,24 L15.3,20.4 L9.5,9.5 L20.4,15.3 Z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#6B4810">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="19"
+                android:centerY="17"
+                android:gradientRadius="26">
+                <item android:color="#FFFFFFFF" android:offset="0.0" />
+                <item android:color="#FFFFE173" android:offset="0.38" />
+                <item android:color="#FFE8A918" android:offset="0.78" />
+                <item android:color="#FFA66B04" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Crisp inner highlight dot -->
+    <path
+        android:fillColor="#CCFFFFFF"
+        android:pathData="M24,21.5 A2.5,2.5 0 1,0 24,26.5 A2.5,2.5 0 1,0 24,21.5 Z" />
+</vector>

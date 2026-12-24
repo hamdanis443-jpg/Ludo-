@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Royal Ludo</string>
+    <string name="action_play">Play Match</string>
+    <string name="action_rules">House Rules</string>
+    <string name="action_rematch">Rematch</string>
+    <string name="action_lobby">Lobby</string>
+    <string name="action_roll">Tap to Roll</string>
+    <string name="action_restart">Restart</string>
+</resources>

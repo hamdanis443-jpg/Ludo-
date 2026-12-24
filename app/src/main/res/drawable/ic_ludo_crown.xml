@@ -1,0 +1,52 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <!-- Metallic royal crown silhouette -->
+    <path
+        android:pathData="M11,45 L8,21 L22,31 L32,12 L42,31 L56,21 L53,45 Z"
+        android:strokeWidth="1.8"
+        android:strokeColor="#5A3706">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="16"
+                android:startY="12"
+                android:endX="48"
+                android:endY="48">
+                <item android:color="#FFFFF6C8" android:offset="0.0" />
+                <item android:color="#FFFFD85A" android:offset="0.35" />
+                <item android:color="#FFF0B429" android:offset="0.7" />
+                <item android:color="#FFA86F05" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Base band -->
+    <path
+        android:pathData="M10.5,44 L53.5,44 Q55,44 55,46 L55,49 Q55,51 53.5,51 L10.5,51 Q9,51 9,49 L9,46 Q9,44 10.5,44 Z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#5A3706">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="9"
+                android:startY="47"
+                android:endX="55"
+                android:endY="47">
+                <item android:color="#FFA86F05" android:offset="0.0" />
+                <item android:color="#FFFFE78F" android:offset="0.5" />
+                <item android:color="#FFA86F05" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Jewel orbs on peaks -->
+    <path android:fillColor="#FFF0283E" android:pathData="M8,16.5 A3.5,3.5 0 1,0 8,23.5 A3.5,3.5 0 1,0 8,16.5 Z" />
+    <path android:fillColor="#FF1E70FF" android:pathData="M32,8 A4,4 0 1,0 32,16 A4,4 0 1,0 32,8 Z" />
+    <path android:fillColor="#FF14BD54" android:pathData="M56,16.5 A3.5,3.5 0 1,0 56,23.5 A3.5,3.5 0 1,0 56,16.5 Z" />
+    <!-- Glossy white glints -->
+    <path android:fillColor="#CCFFFFFF" android:pathData="M7,18 A1.1,1.1 0 1,0 7,20.2 A1.1,1.1 0 1,0 7,18 Z" />
+    <path android:fillColor="#CCFFFFFF" android:pathData="M30.8,9.8 A1.2,1.2 0 1,0 30.8,12.2 A1.2,1.2 0 1,0 30.8,9.8 Z" />
+    <path android:fillColor="#CCFFFFFF" android:pathData="M55,18 A1.1,1.1 0 1,0 55,20.2 A1.1,1.1 0 1,0 55,18 Z" />
+</vector>

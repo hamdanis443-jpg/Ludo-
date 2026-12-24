@@ -1,0 +1,6 @@
+{
+  "name": "Royal Ludo",
+  "description": "Realistic handcrafted Ludo board game with walnut and ivory textures, 1 to 4 human or smart robot players on one device, and deep custom house rules including kill-to-win and double goti mechanics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
