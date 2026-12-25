@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -105,6 +106,7 @@ import com.example.ui.components.LeatherCard
 import com.example.ui.components.RealisticDice
 import com.example.ui.components.RealisticLudoBoard
 import com.example.ui.components.WalnutBackdrop
+import com.example.ui.theme.GoldBright
 import com.example.ui.theme.LocalLudoPalette
 import com.example.ui.theme.SuccessGreen
 import com.example.viewmodel.LudoUiState
@@ -421,7 +423,6 @@ private fun PortraitGameLayout(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 3.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 7.dp)) {
@@ -434,63 +435,72 @@ private fun PortraitGameLayout(
             )
         }
 
-        // Top 2 Spacious Player Cards (Red Left, Green Right) with glowing active border
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 7.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        Spacer(modifier = Modifier.weight(1f))
+
+        // Centered board group with each player card anchored right next to its own colored yard
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            PlayerStatusCard(
-                slot = gs.players.firstOrNull { it.color == PlayerColor.RED },
-                gs = gs,
-                isRolling = uiState.isDiceRolling,
-                alignEnd = false,
-                modifier = Modifier.weight(1f)
+            // Top Row: Red (top-left), Green (top-right) — unused colors hidden cleanly
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 7.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                PlayerStatusCard(
+                    slot = gs.players.firstOrNull { it.color == PlayerColor.RED },
+                    gs = gs,
+                    isRolling = uiState.isDiceRolling,
+                    alignEnd = false,
+                    modifier = Modifier.weight(1f)
+                )
+                PlayerStatusCard(
+                    slot = gs.players.firstOrNull { it.color == PlayerColor.GREEN },
+                    gs = gs,
+                    isRolling = uiState.isDiceRolling,
+                    alignEnd = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // Full-width crisp flat 15x15 Ludo Board
+            RealisticLudoBoard(
+                gameState = gs,
+                activeMoveAnim = uiState.activeMoveAnim,
+                burstEffect = uiState.burstEffect,
+                surpriseEffect = uiState.surpriseEffect,
+                onPawnTapped = onPawnTap,
+                modifier = Modifier.fillMaxWidth()
             )
-            PlayerStatusCard(
-                slot = gs.players.firstOrNull { it.color == PlayerColor.GREEN },
-                gs = gs,
-                isRolling = uiState.isDiceRolling,
-                alignEnd = true,
-                modifier = Modifier.weight(1f)
-            )
+
+            // Bottom Row: Blue (bottom-left), Yellow (bottom-right) — unused colors hidden cleanly
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 7.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                PlayerStatusCard(
+                    slot = gs.players.firstOrNull { it.color == PlayerColor.BLUE },
+                    gs = gs,
+                    isRolling = uiState.isDiceRolling,
+                    alignEnd = false,
+                    modifier = Modifier.weight(1f)
+                )
+                PlayerStatusCard(
+                    slot = gs.players.firstOrNull { it.color == PlayerColor.YELLOW },
+                    gs = gs,
+                    isRolling = uiState.isDiceRolling,
+                    alignEnd = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
 
-        // Full-width crisp flat 15x15 Ludo Board
-        RealisticLudoBoard(
-            gameState = gs,
-            activeMoveAnim = uiState.activeMoveAnim,
-            burstEffect = uiState.burstEffect,
-            surpriseEffect = uiState.surpriseEffect,
-            onPawnTapped = onPawnTap,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 2.dp)
-        )
-
-        // Bottom 2 Spacious Player Cards (Blue Left, Yellow Right)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 7.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            PlayerStatusCard(
-                slot = gs.players.firstOrNull { it.color == PlayerColor.BLUE },
-                gs = gs,
-                isRolling = uiState.isDiceRolling,
-                alignEnd = false,
-                modifier = Modifier.weight(1f)
-            )
-            PlayerStatusCard(
-                slot = gs.players.firstOrNull { it.color == PlayerColor.YELLOW },
-                gs = gs,
-                isRolling = uiState.isDiceRolling,
-                alignEnd = true,
-                modifier = Modifier.weight(1f)
-            )
-        }
+        Spacer(modifier = Modifier.weight(1f))
 
         // Single Large Active-Player 3D Dice Button Dock (2 large dice in 2 Dice mode)
         ActiveDiceDock(
@@ -580,6 +590,85 @@ private fun WideGameLayout(
     }
 }
 
+internal fun formatGameTopBarTitle(gs: GameState): String {
+    val parts = mutableListOf(
+        "${gs.players.size} Players",
+        "${gs.rules.diceCount} Dice"
+    )
+    if (gs.isTeamGame) parts.add("Team")
+    if (gs.rules.crazyModeEnabled) parts.add("Crazy")
+    if (gs.targetTokenCount != 4) parts.add("${gs.targetTokenCount} Tokens")
+    if (gs.rules.mustKillToEnterHome) parts.add("Kill Lock")
+    return parts.joinToString(" · ")
+}
+
+internal fun formatDiceDockHeadline(gs: GameState, isRolling: Boolean): Pair<String, String?> {
+    val active = gs.activePlayer
+    if (gs.phase == TurnPhase.GAME_OVER) {
+        return "Match Complete" to gs.statusMessage.takeIf { it.isNotBlank() }
+    }
+
+    val turnLabel = LudoEngine.possessiveTurnLabel(active.name)
+    val playingForMate = gs.isTeamGame && gs.controlledColor != active.color
+    val mateName = if (playingForMate) {
+        gs.players.firstOrNull { it.color == gs.controlledColor }?.name ?: gs.controlledColor.displayName
+    } else null
+
+    if (isRolling) {
+        return "$turnLabel — Rolling..." to null
+    }
+
+    return when (gs.phase) {
+        TurnPhase.WAITING_ROLL -> {
+            val headline = if (mateName != null) {
+                "$turnLabel for $mateName — Roll the Dice"
+            } else {
+                "$turnLabel — Roll the Dice"
+            }
+            headline to null
+        }
+        TurnPhase.SELECTING_MOVE -> {
+            val hint = when {
+                active.type == PlayerType.HUMAN && gs.rules.diceCount == 2 && gs.dicePool.size == 2 ->
+                    "Pick a die & tap a glowing token"
+                active.type == PlayerType.HUMAN ->
+                    "Tap a glowing token"
+                else ->
+                    stripTurnPrefix(gs.statusMessage, active.name, turnLabel)
+                        .ifBlank { "Choosing a move..." }
+            }
+            turnLabel to hint
+        }
+        TurnPhase.GAME_OVER -> "Match Complete" to gs.statusMessage.takeIf { it.isNotBlank() }
+        else -> {
+            val extra = stripTurnPrefix(gs.statusMessage, active.name, turnLabel)
+            turnLabel to extra.takeIf { it.isNotBlank() }
+        }
+    }
+}
+
+private fun stripTurnPrefix(message: String, playerName: String, turnLabel: String): String {
+    var cleaned = message.trim()
+    val prefixes = listOf(
+        "$turnLabel — ",
+        "$turnLabel: ",
+        "$turnLabel - ",
+        "$turnLabel ",
+        "${playerName}'s Turn — ",
+        "${playerName}'s Turn: ",
+        "Your Turn — ",
+        "Your Turn: ",
+        "Your Turn "
+    )
+    for (prefix in prefixes) {
+        if (cleaned.startsWith(prefix, ignoreCase = true)) {
+            cleaned = cleaned.removeRange(0, prefix.length).trim()
+            break
+        }
+    }
+    return cleaned
+}
+
 @Composable
 private fun GameTopBar(
     gs: GameState,
@@ -589,19 +678,30 @@ private fun GameTopBar(
     onOpenPause: () -> Unit
 ) {
     val palette = LocalLudoPalette.current
+    val topBarTitle = remember(
+        gs.players.size,
+        gs.rules.diceCount,
+        gs.isTeamGame,
+        gs.rules.crazyModeEnabled,
+        gs.targetTokenCount,
+        gs.rules.mustKillToEnterHome
+    ) {
+        formatGameTopBarTitle(gs)
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onBack, modifier = Modifier.testTag("game_back_button")) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to lobby", tint = palette.textPrimary)
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to lobby", tint = Color.White)
         }
 
         Surface(
             onClick = onRulesPeek,
             shape = RoundedCornerShape(999.dp),
             color = palette.cardBg,
-            border = BorderStroke(1.2.dp, palette.cardBorder),
+            border = BorderStroke(1.4.dp, GoldBright.copy(alpha = 0.65f)),
             modifier = Modifier
                 .weight(1f)
                 .padding(horizontal = 4.dp)
@@ -612,17 +712,13 @@ private fun GameTopBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                Icon(Icons.Rounded.Tune, null, tint = palette.accent, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
+                Icon(Icons.Rounded.Tune, contentDescription = null, tint = GoldBright, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(7.dp))
                 Text(
-                    text = gs.rules.detectedPreset().title +
-                        (if (gs.isTeamGame) " · Team" else "") +
-                        (if (gs.rules.diceCount == 2) " · 2 Dice" else "") +
-                        (if (gs.rules.crazyModeEnabled) " · Crazy" else "") +
-                        (if (gs.targetTokenCount != 4) " · ${gs.targetTokenCount} Tokens" else "") +
-                        (if (gs.rules.mustKillToEnterHome) " · Kill Lock" else ""),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = palette.textPrimary,
+                    text = topBarTitle,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -633,18 +729,21 @@ private fun GameTopBar(
             Icon(
                 imageVector = if (gs.rules.soundEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
                 contentDescription = "Toggle sound",
-                tint = palette.textPrimary
+                tint = Color.White
             )
         }
         IconButton(onClick = onOpenPause, modifier = Modifier.testTag("game_pause_button")) {
-            Icon(Icons.Rounded.Pause, contentDescription = "Pause menu", tint = palette.accent)
+            Icon(Icons.Rounded.Pause, contentDescription = "Pause menu", tint = GoldBright)
         }
     }
 }
 
 /**
- * Spacious player card with bold readable text, sculpted color medallion, progress gems,
- * Crazy Mode FROZEN status, and an animated glowing border when it is this player's turn.
+ * Spacious player card placed beside its matching yard corner:
+ * - Unused colors are hidden cleanly
+ * - 20sp bold bright white player name
+ * - Larger token progress circles, lock icon, and shield icon
+ * - 18sp bold gold "Your Turn" status (all other text >= 14sp bright white or gold)
  */
 @Composable
 private fun PlayerStatusCard(
@@ -655,7 +754,7 @@ private fun PlayerStatusCard(
     modifier: Modifier = Modifier
 ) {
     if (slot == null) {
-        Spacer(modifier = modifier.height(68.dp))
+        Spacer(modifier = modifier)
         return
     }
     val palette = LocalLudoPalette.current
@@ -667,7 +766,7 @@ private fun PlayerStatusCard(
     val finishedCount = gs.pawns.count { it.color == slot.color && it.zone == PawnZone.FINISHED }
     val rank = stats?.finishRank ?: 0
 
-    // Glowing pulsing border exclusively on the active player card (pure GPU alpha animation!)
+    // Glowing pulsing border exclusively on the active player card (pure GPU alpha animation)
     val glowPulse = if (isActive) {
         val infinite = rememberInfiniteTransition(label = "player_card_glow")
         infinite.animateFloat(
@@ -691,6 +790,7 @@ private fun PlayerStatusCard(
         if (gs.teamOf(slot.color) == 0) "Team A · " else "Team B · "
     } else ""
 
+    val isYourTurn = isActive && slot.type == PlayerType.HUMAN && gs.phase == TurnPhase.WAITING_ROLL && !isFrozen && !isRolling
     val statusText = when {
         isFrozen -> "FROZEN"
         playingForMate && gs.phase == TurnPhase.WAITING_ROLL -> "For $mateName"
@@ -698,107 +798,108 @@ private fun PlayerStatusCard(
         rank > 0 && !gs.isTeamGame -> "Finished #$rank"
         finishedCount == gs.targetTokenCount && gs.isTeamGame -> "${teamPrefix}Done"
         isActive && isRolling -> "Rolling..."
-        isActive && gs.phase == TurnPhase.WAITING_ROLL && slot.type == PlayerType.HUMAN -> "YOUR TURN"
-        isActive && gs.phase == TurnPhase.SELECTING_MOVE && slot.type == PlayerType.HUMAN -> "Move token"
-        isActive && slot.type == PlayerType.BOT -> "Robot turn"
+        isYourTurn -> "Your Turn"
+        isActive && gs.phase == TurnPhase.SELECTING_MOVE && slot.type == PlayerType.HUMAN -> "Move Token"
+        isActive && slot.type == PlayerType.BOT -> "Robot Turn"
         else -> teamPrefix + if (slot.type == PlayerType.BOT) "Robot" else "Waiting"
     }
 
     val borderCol = when {
         isFrozen -> Color(0xFF4DD0E1)
-        isActive -> palette.accent
-        else -> palette.cardBorder.copy(alpha = 0.72f)
+        isActive -> GoldBright
+        else -> palette.cardBorder.copy(alpha = 0.80f)
     }
 
     Box(
         modifier = modifier
-            .height(68.dp)
+            .heightIn(min = 90.dp)
             .testTag("player_card_${slot.color.name.lowercase()}")
     ) {
-        // Outer pulsing glow halo for the active player
         if (isActive) {
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .graphicsLayer { alpha = glowPulse?.value ?: 0.8f }
-                    .border(3.5.dp, slot.color.highlight.copy(alpha = 0.85f), RoundedCornerShape(18.dp))
-                    .background(slot.color.primary.copy(alpha = 0.18f), RoundedCornerShape(18.dp))
+                    .graphicsLayer { alpha = glowPulse?.value ?: 0.85f }
+                    .border(3.5.dp, slot.color.highlight.copy(alpha = 0.88f), RoundedCornerShape(18.dp))
+                    .background(slot.color.primary.copy(alpha = 0.20f), RoundedCornerShape(18.dp))
             )
         }
 
         LeatherCard(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(if (isActive) 2.dp else 0.dp),
             shape = RoundedCornerShape(16.dp),
             borderColor = borderCol,
-            borderWidth = if (isActive || isFrozen) 2.4.dp else 1.2.dp,
-            elevation = if (isActive) 8.dp else 2.dp
+            borderWidth = if (isActive || isFrozen) 2.4.dp else 1.4.dp,
+            elevation = if (isActive) 8.dp else 3.dp
         ) {
-            Row(
+            Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
                     .background(
                         when {
-                            isFrozen -> Color(0xFF00838F).copy(alpha = 0.20f)
-                            isActive -> slot.color.primary.copy(alpha = if (palette.isLight) 0.12f else 0.20f)
+                            isFrozen -> Color(0xFF00838F).copy(alpha = 0.24f)
+                            isActive -> slot.color.primary.copy(alpha = 0.22f)
                             else -> Color.Transparent
                         }
                     )
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start,
+                verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                val avatar: @Composable () -> Unit = {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(
-                                Brush.radialGradient(listOf(slot.color.highlight, slot.color.primary, slot.color.deep))
+                // Row 1: Compact color medallion + 20sp bold player name (+ optional rank)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    val avatar: @Composable () -> Unit = {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.radialGradient(listOf(slot.color.highlight, slot.color.primary, slot.color.deep))
+                                )
+                                .border(
+                                    width = 1.8.dp,
+                                    color = if (isActive) GoldBright else Color.White.copy(alpha = 0.85f),
+                                    shape = CircleShape
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = when {
+                                    isFrozen -> Icons.Rounded.AcUnit
+                                    slot.type == PlayerType.BOT -> Icons.Rounded.SmartToy
+                                    else -> Icons.Rounded.Person
+                                },
+                                contentDescription = slot.name,
+                                tint = Color.White,
+                                modifier = Modifier.size(16.dp)
                             )
-                            .border(
-                                width = 2.dp,
-                                color = if (isActive) palette.accent else Color.White.copy(alpha = 0.72f),
-                                shape = CircleShape
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = when {
-                                isFrozen -> Icons.Rounded.AcUnit
-                                slot.type == PlayerType.BOT -> Icons.Rounded.SmartToy
-                                else -> Icons.Rounded.Person
-                            },
-                            contentDescription = slot.name,
-                            tint = Color.White,
-                            modifier = Modifier.size(19.dp)
-                        )
+                        }
                     }
-                }
 
-                val details: @Composable (Modifier) -> Unit = { m ->
-                    Column(
-                        modifier = m,
-                        horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start,
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
+                    val nameRow: @Composable () -> Unit = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = if (alignEnd) Arrangement.End else Arrangement.Start
+                            horizontalArrangement = if (alignEnd) Arrangement.End else Arrangement.Start,
+                            modifier = Modifier.weight(1f, fill = false)
                         ) {
                             if (rank > 0 && alignEnd) {
                                 Text(
                                     text = "#$rank ",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = palette.accent,
+                                    fontSize = 14.sp,
+                                    color = GoldBright,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
                             Text(
                                 text = slot.name,
-                                style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp),
-                                color = if (isActive) Color.White else palette.textPrimary,
+                                fontSize = 20.sp,
+                                lineHeight = 22.sp,
+                                color = Color.White,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -807,78 +908,97 @@ private fun PlayerStatusCard(
                             if (rank > 0 && !alignEnd) {
                                 Text(
                                     text = " #$rank",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = palette.accent,
+                                    fontSize = 14.sp,
+                                    color = GoldBright,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
                         }
+                    }
 
-                        // Progress gems (1 to 8) + lock + kills
-                        val totalTokens = gs.targetTokenCount
-                        val gemSize = if (totalTokens >= 7) 6.5.dp else if (totalTokens >= 5) 7.5.dp else 9.dp
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(if (totalTokens >= 5) 2.dp else 3.dp)
-                        ) {
-                            for (i in 0 until totalTokens) {
-                                val done = i < finishedCount
-                                Box(
-                                    modifier = Modifier
-                                        .size(gemSize)
-                                        .clip(CircleShape)
-                                        .background(if (done) slot.color.primary else palette.chipBg)
-                                        .border(1.dp, if (done) palette.accent else slot.color.primary.copy(alpha = 0.72f), CircleShape)
-                                )
-                            }
-                            Spacer(Modifier.width(3.dp))
-                            if (gs.rules.mustKillToEnterHome) {
-                                Icon(
-                                    imageVector = if (isLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
-                                    contentDescription = if (isLocked) "Home locked" else "Home unlocked",
-                                    tint = if (isLocked) palette.textSecondary else SuccessGreen,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                            }
-                            Icon(Icons.Rounded.Shield, contentDescription = null, tint = palette.accent, modifier = Modifier.size(12.dp))
-                            Text(
-                                text = "$kills",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = palette.textPrimary,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
-                        Text(
-                            text = statusText,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = when {
-                                isFrozen -> Color(0xFF80F2FF)
-                                isActive -> palette.accent
-                                else -> palette.textSecondary.copy(alpha = 0.85f)
-                            },
-                            fontWeight = if (isActive || isFrozen) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    if (alignEnd) {
+                        nameRow()
+                        avatar()
+                    } else {
+                        avatar()
+                        nameRow()
                     }
                 }
 
-                if (alignEnd) {
-                    details(Modifier.weight(1f))
-                    avatar()
-                } else {
-                    avatar()
-                    details(Modifier.weight(1f))
+                // Row 2: Larger token progress circles (1 to 8) + lock + larger shield & kill count
+                val totalTokens = gs.targetTokenCount
+                val gemSize = when {
+                    totalTokens >= 7 -> 9.5.dp
+                    totalTokens >= 5 -> 11.dp
+                    else -> 14.dp
                 }
+                val gemGap = when {
+                    totalTokens >= 7 -> 2.dp
+                    totalTokens >= 5 -> 2.5.dp
+                    else -> 3.5.dp
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(gemGap)
+                ) {
+                    for (i in 0 until totalTokens) {
+                        val done = i < finishedCount
+                        Box(
+                            modifier = Modifier
+                                .size(gemSize)
+                                .clip(CircleShape)
+                                .background(if (done) slot.color.primary else Color.White.copy(alpha = 0.16f))
+                                .border(
+                                    width = if (done) 1.5.dp else 1.2.dp,
+                                    color = if (done) GoldBright else Color.White.copy(alpha = 0.72f),
+                                    shape = CircleShape
+                                )
+                        )
+                    }
+                    Spacer(Modifier.width(3.dp))
+                    if (gs.rules.mustKillToEnterHome) {
+                        Icon(
+                            imageVector = if (isLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                            contentDescription = if (isLocked) "Home locked" else "Home unlocked",
+                            tint = if (isLocked) GoldBright else SuccessGreen,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.Rounded.Shield,
+                        contentDescription = "Captures",
+                        tint = GoldBright,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "$kills",
+                        fontSize = 14.sp,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                // Row 3: Clear status text ("Your Turn" 18sp bold gold; all others >= 14sp white or gold)
+                Text(
+                    text = statusText,
+                    fontSize = if (isYourTurn) 18.sp else 14.sp,
+                    lineHeight = if (isYourTurn) 20.sp else 16.sp,
+                    color = when {
+                        isActive || rank > 0 -> GoldBright
+                        else -> Color.White
+                    },
+                    fontWeight = if (isActive || isFrozen) FontWeight.Bold else FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }
 }
 
 /**
- * Single large 3D Dice Button dock for the active player (displays TWO large 3D dice in 2 Dice mode),
- * paired with clear turn status text, move-order hint banner, and optional Pair ×2 toggle.
+ * Single large 3D Dice Button dock for the active player (displays TWO large 3D dice in 2 Dice mode).
+ * Displays "Your Turn — Roll the Dice" ONCE only with crisp >= 14sp bright white/gold typography.
  */
 @Composable
 private fun ActiveDiceDock(
@@ -906,6 +1026,7 @@ private fun ActiveDiceDock(
         gs.validMoves.any { !it.isPairMove }
 
     val lastFaces = uiState.lastDiceByColor[active.color] ?: List(gs.rules.diceCount) { 6 }
+    val (headline, subtitle) = formatDiceDockHeadline(gs, isRollingHere)
 
     Column(
         modifier = modifier,
@@ -917,7 +1038,7 @@ private fun ActiveDiceDock(
                     onClick = { onDieSelected(hint.recommendedDieIndex) },
                     shape = RoundedCornerShape(12.dp),
                     color = palette.accentSoft,
-                    border = BorderStroke(1.4.dp, palette.accent),
+                    border = BorderStroke(1.4.dp, GoldBright),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("order_hint_banner")
@@ -930,13 +1051,14 @@ private fun ActiveDiceDock(
                         Icon(
                             imageVector = Icons.Rounded.Lightbulb,
                             contentDescription = "Move order tip",
-                            tint = palette.accent,
+                            tint = GoldBright,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
                             text = hint.message,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = palette.textPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -949,7 +1071,7 @@ private fun ActiveDiceDock(
                 .fillMaxWidth()
                 .testTag("active_dice_dock"),
             shape = RoundedCornerShape(20.dp),
-            borderColor = if (canRollHere) palette.accent else active.color.primary.copy(alpha = 0.85f),
+            borderColor = if (canRollHere) GoldBright else active.color.primary.copy(alpha = 0.88f),
             borderWidth = if (canRollHere) 2.5.dp else 1.8.dp,
             elevation = if (canRollHere) 10.dp else 5.dp
         ) {
@@ -959,71 +1081,77 @@ private fun ActiveDiceDock(
                     .background(
                         Brush.horizontalGradient(
                             colors = listOf(
-                                active.color.primary.copy(alpha = if (palette.isLight) 0.14f else 0.24f),
+                                active.color.primary.copy(alpha = 0.24f),
                                 Color.Transparent
                             )
                         )
                     )
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Active Player & Live Status Text
+                // Single crisp turn headline (no duplicate "Your Turn — Roll the Dice")
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(12.dp)
+                                .size(13.dp)
                                 .clip(CircleShape)
                                 .background(active.color.primary)
-                                .border(1.2.dp, Color.White, CircleShape)
+                                .border(1.4.dp, Color.White, CircleShape)
                         )
                         Text(
-                            text = if (isGameOver) "Match Complete" else LudoEngine.possessiveTurnLabel(active.name),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = if (canRollHere) palette.accent else palette.textPrimary,
+                            text = headline,
+                            fontSize = 18.sp,
+                            lineHeight = 22.sp,
+                            color = if (canRollHere || (!isGameOver && active.type == PlayerType.HUMAN)) GoldBright else Color.White,
                             fontWeight = FontWeight.Bold,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Text(
-                        text = gs.statusMessage,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = palette.textSecondary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            fontSize = 14.sp,
+                            lineHeight = 18.sp,
+                            color = Color.White,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
 
                     if (hasPairChoice) {
                         Surface(
                             onClick = onTogglePairMode,
                             shape = RoundedCornerShape(10.dp),
-                            color = if (gs.preferPairMove) palette.accent else palette.chipBg,
-                            border = BorderStroke(1.2.dp, palette.accent),
+                            color = if (gs.preferPairMove) GoldBright else palette.chipBg,
+                            border = BorderStroke(1.2.dp, GoldBright),
                             modifier = Modifier.testTag("toggle_pair_move_chip")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Shield,
                                     contentDescription = null,
-                                    tint = if (gs.preferPairMove) palette.onAccent else palette.accent,
-                                    modifier = Modifier.size(14.dp)
+                                    tint = if (gs.preferPairMove) palette.onAccent else GoldBright,
+                                    modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(Modifier.width(5.dp))
                                 Text(
                                     text = if (gs.preferPairMove) "Pair ×2 (${gs.diceValue / 2})" else "Pair ×2",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (gs.preferPairMove) palette.onAccent else palette.textPrimary,
+                                    fontSize = 14.sp,
+                                    color = if (gs.preferPairMove) palette.onAccent else Color.White,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -1031,17 +1159,17 @@ private fun ActiveDiceDock(
                     }
                 }
 
-                // ONE large 3D Dice Button (or TWO large 3D dice in 2 Dice mode)
+                // ONE BIG 3D Dice Button (or TWO BIG 3D dice in 2 Dice mode)
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(18.dp))
                         .background(
-                            if (canRollHere) palette.accent.copy(alpha = 0.14f) else palette.chipBg.copy(alpha = 0.65f)
+                            if (canRollHere) GoldBright.copy(alpha = 0.16f) else palette.chipBg.copy(alpha = 0.65f)
                         )
                         .border(
-                            width = if (canRollHere) 2.dp else 1.2.dp,
-                            color = if (canRollHere) palette.accent else palette.cardBorder.copy(alpha = 0.5f),
-                            shape = RoundedCornerShape(16.dp)
+                            width = if (canRollHere) 2.2.dp else 1.2.dp,
+                            color = if (canRollHere) GoldBright else palette.cardBorder.copy(alpha = 0.6f),
+                            shape = RoundedCornerShape(18.dp)
                         )
                         .padding(horizontal = if (isDual) 4.dp else 6.dp, vertical = 4.dp)
                         .testTag("corner_dice_pad_${active.color.name.lowercase()}"),
@@ -1057,10 +1185,10 @@ private fun ActiveDiceDock(
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(12.dp))
-                                            .background(if (isSelected) palette.accent.copy(alpha = 0.24f) else Color.Transparent)
+                                            .background(if (isSelected) GoldBright.copy(alpha = 0.24f) else Color.Transparent)
                                             .border(
                                                 width = if (isSelected) 2.dp else 0.dp,
-                                                color = if (isSelected) palette.accent else Color.Transparent,
+                                                color = if (isSelected) GoldBright else Color.Transparent,
                                                 shape = RoundedCornerShape(12.dp)
                                             )
                                             .testTag("pick_die_chip_$idx"),
@@ -1071,8 +1199,8 @@ private fun ActiveDiceDock(
                                             isRolling = false,
                                             isInteractive = active.type == PlayerType.HUMAN && !isUsed,
                                             accentColor = if (isPlayable) active.color.primary else Color.Gray,
-                                            size = 54.dp,
-                                            glowPadding = 10.dp,
+                                            size = 68.dp,
+                                            glowPadding = 8.dp,
                                             isDimmed = isUsed || (!isPlayable && !isSelected),
                                             onClick = { onDieSelected(idx) }
                                         )
@@ -1081,17 +1209,17 @@ private fun ActiveDiceDock(
                                                 modifier = Modifier
                                                     .align(Alignment.TopEnd)
                                                     .padding(2.dp)
-                                                    .size(16.dp)
+                                                    .size(18.dp)
                                                     .clip(CircleShape)
                                                     .background(SuccessGreen)
-                                                    .border(1.dp, Color.White, CircleShape),
+                                                    .border(1.2.dp, Color.White, CircleShape),
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Rounded.Check,
                                                     contentDescription = "Used",
                                                     tint = Color.White,
-                                                    modifier = Modifier.size(11.dp)
+                                                    modifier = Modifier.size(12.dp)
                                                 )
                                             }
                                         }
@@ -1111,8 +1239,8 @@ private fun ActiveDiceDock(
                                         isRolling = isRollingHere,
                                         isInteractive = canRollHere,
                                         accentColor = active.color.primary,
-                                        size = 54.dp,
-                                        glowPadding = 10.dp,
+                                        size = 68.dp,
+                                        glowPadding = 8.dp,
                                         onClick = onDiceClick
                                     )
                                 }
@@ -1129,7 +1257,7 @@ private fun ActiveDiceDock(
                             isRolling = isRollingHere,
                             isInteractive = canRollHere,
                             accentColor = active.color.primary,
-                            size = 64.dp,
+                            size = 82.dp,
                             glowPadding = 14.dp,
                             onClick = onDiceClick
                         )

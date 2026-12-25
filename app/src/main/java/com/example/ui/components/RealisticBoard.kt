@@ -8,13 +8,18 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,6 +31,7 @@ import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -37,28 +43,38 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.engine.BoardGeometry
 import com.example.engine.LudoEngine
 import com.example.model.DoubleCaptureMode
 import com.example.model.GameState
 import com.example.model.Pawn
 import com.example.model.PawnZone
+import com.example.model.PlayerColor
 import com.example.model.SurpriseType
 import com.example.model.TurnPhase
 import com.example.ui.theme.AntiqueGold
 import com.example.ui.theme.GoldBright
 import com.example.ui.theme.GoldDeep
+import com.example.ui.theme.OutfitFamily
 import com.example.viewmodel.ActiveMoveAnim
 import com.example.viewmodel.BurstEffect
 import com.example.viewmodel.SurpriseEffect
@@ -254,6 +270,32 @@ fun RealisticLudoBoard(
                         }
                     }
             )
+
+            // LAYER 1.5: Original Royal Ludo crown emblem inside unused yards (2 or 3 player games)
+            val activeColors = remember(gameState.players) { gameState.players.map { it.color }.toSet() }
+            val allYards = listOf(
+                Triple(com.example.model.PlayerColor.RED, 0f, 0f),
+                Triple(com.example.model.PlayerColor.GREEN, 9f, 0f),
+                Triple(com.example.model.PlayerColor.YELLOW, 9f, 9f),
+                Triple(com.example.model.PlayerColor.BLUE, 0f, 9f)
+            )
+            val innerBoxDp = cellDp * 4.56f
+            allYards.forEach { (yardColor, col, row) ->
+                if (yardColor !in activeColors) {
+                    val leftPx = (col + 0.72f) * cellPx
+                    val topPx = (row + 0.72f) * cellPx
+                    key("unused_yard_${yardColor.name}") {
+                        UnusedYardCrownEmblem(
+                            color = yardColor,
+                            sizeDp = innerBoxDp,
+                            modifier = Modifier
+                                .offset { IntOffset(leftPx.roundToInt(), topPx.roundToInt()) }
+                                .size(innerBoxDp)
+                                .testTag("unused_yard_emblem_${yardColor.name.lowercase()}")
+                        )
+                    }
+                }
+            }
 
             // LAYER 2: Destination preview rings (pulsing strictly via graphicsLayer!)
             destinationHints.forEach { (dest, isCapture, hintKey) ->
@@ -699,3 +741,129 @@ private fun sameColorStackOffset(index: Int, total: Int, unit: Float): Pair<Floa
         }
     }
 }
+
+/**
+ * Clean flat vector crown emblem shown inside the white box of an unused corner yard
+ * in 2-player or 3-player games, keeping the yard's original color vibrant and royal.
+ */
+@Composable
+private fun UnusedYardCrownEmblem(
+    color: PlayerColor,
+    sizeDp: Dp,
+    modifier: Modifier = Modifier
+) {
+    val yardFill = color.flatBoardFill()
+    val yardDark = color.flatBoardDark()
+    val yardHighlight = color.flatBoardHighlight()
+    val crownWidth = sizeDp * 0.56f
+    val crownHeight = sizeDp * 0.40f
+    val labelSizeSp = (sizeDp.value * 0.135f).coerceIn(11f, 17f).sp
+
+    Column(
+        modifier = modifier.padding(horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Canvas(
+            modifier = Modifier.size(width = crownWidth, height = crownHeight)
+        ) {
+            val w = size.width
+            val h = size.height
+            val outlineW = (w * 0.048f).coerceAtLeast(1.8f)
+            val baseTop = h * 0.72f
+            val baseBottom = h * 0.90f
+            val tipR = w * 0.072f
+
+            // Main flat 3-point royal crown silhouette
+            val crownPath = Path().apply {
+                moveTo(w * 0.11f, baseTop)
+                lineTo(w * 0.07f, h * 0.30f)
+                lineTo(w * 0.31f, h * 0.50f)
+                lineTo(w * 0.50f, h * 0.14f)
+                lineTo(w * 0.69f, h * 0.50f)
+                lineTo(w * 0.93f, h * 0.30f)
+                lineTo(w * 0.89f, baseTop)
+                close()
+            }
+            drawPath(path = crownPath, color = yardFill)
+
+            // Crisp left-facet highlight matching the flat glossy board style
+            val leftHighlight = Path().apply {
+                moveTo(w * 0.14f, baseTop - h * 0.03f)
+                lineTo(w * 0.11f, h * 0.36f)
+                lineTo(w * 0.32f, h * 0.54f)
+                lineTo(w * 0.50f, h * 0.21f)
+                lineTo(w * 0.44f, baseTop - h * 0.03f)
+                close()
+            }
+            drawPath(path = leftHighlight, color = yardHighlight.copy(alpha = 0.42f))
+
+            drawPath(
+                path = crownPath,
+                color = yardDark,
+                style = Stroke(width = outlineW, join = StrokeJoin.Round, cap = StrokeCap.Round)
+            )
+
+            // Gold crown base band
+            val bandTopLeft = Offset(w * 0.11f, baseTop)
+            val bandSize = Size(w * 0.78f, baseBottom - baseTop)
+            val bandRadius = CornerRadius(h * 0.06f, h * 0.06f)
+            drawRoundRect(
+                color = GoldBright,
+                topLeft = bandTopLeft,
+                size = bandSize,
+                cornerRadius = bandRadius
+            )
+            drawRoundRect(
+                color = yardDark,
+                topLeft = bandTopLeft,
+                size = bandSize,
+                cornerRadius = bandRadius,
+                style = Stroke(width = outlineW)
+            )
+
+            // Small crisp jewels on the gold band
+            val bandCy = (baseTop + baseBottom) / 2f
+            val jewelR = (bandSize.height * 0.22f).coerceAtLeast(1.8f)
+            drawCircle(color = yardFill, radius = jewelR, center = Offset(w * 0.50f, bandCy))
+            drawCircle(color = Color.White, radius = jewelR * 0.85f, center = Offset(w * 0.28f, bandCy))
+            drawCircle(color = Color.White, radius = jewelR * 0.85f, center = Offset(w * 0.72f, bandCy))
+
+            // Round gold finial pearls on the three crown peaks
+            val tips = listOf(
+                Offset(w * 0.07f, h * 0.28f),
+                Offset(w * 0.50f, h * 0.12f),
+                Offset(w * 0.93f, h * 0.28f)
+            )
+            tips.forEach { tip ->
+                drawCircle(color = GoldBright, radius = tipR, center = tip)
+                drawCircle(
+                    color = yardDark,
+                    radius = tipR,
+                    center = tip,
+                    style = Stroke(width = outlineW * 0.85f)
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.85f),
+                    radius = tipR * 0.30f,
+                    center = Offset(tip.x - tipR * 0.28f, tip.y - tipR * 0.28f)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(sizeDp * 0.055f))
+
+        Text(
+            text = "Royal Ludo",
+            fontFamily = OutfitFamily,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = labelSizeSp,
+            lineHeight = labelSizeSp * 1.08f,
+            color = yardDark,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+

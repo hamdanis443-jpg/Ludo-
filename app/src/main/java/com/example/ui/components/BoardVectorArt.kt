@@ -47,7 +47,6 @@ internal fun PlayerColor.flatBoardDark(): Color = when (this) {
 
 private val BoardGridStroke = Color(0xFF232830)
 private val NeutralSafeSquare = Color(0xFFA8B0BA)
-private val InactiveYardFill = Color(0xFF9AA4B2)
 
 /**
  * Clean, sharp, flat vector art for the 15x15 Ludo board.
@@ -143,9 +142,8 @@ internal fun DrawScope.drawCrispBoardGrid(
 internal fun DrawScope.drawCrispCornerYards(
     cell: Float,
     @Suppress("UNUSED_PARAMETER") palette: BoardPalette,
-    state: GameState
+    @Suppress("UNUSED_PARAMETER") state: GameState
 ) {
-    val activeColors = state.players.map { it.color }.toSet()
     val borderW = (cell * 0.036f).coerceAtLeast(1.35f)
     val yards = listOf(
         Triple(PlayerColor.RED, 0f, 0f),
@@ -157,10 +155,9 @@ internal fun DrawScope.drawCrispCornerYards(
     yards.forEach { (color, col, row) ->
         val tl = Offset(col * cell, row * cell)
         val yardSize = cell * 6f
-        val isActive = color in activeColors
-        val yardFill = if (isActive) color.flatBoardFill() else InactiveYardFill
+        val yardFill = color.flatBoardFill()
 
-        // Solid flat color yard square
+        // Solid flat color yard square (always original color, even when unused)
         drawRect(color = yardFill, topLeft = tl, size = Size(yardSize, yardSize))
 
         // Crisp subtle divider border separating yard from track
